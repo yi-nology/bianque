@@ -1,5 +1,8 @@
 # bianque · 部署
 
+[![ci](https://github.com/yi-nology/bianque/actions/workflows/ci.yml/badge.svg)](https://github.com/yi-nology/bianque/actions/workflows/ci.yml)
+[![release](https://github.com/yi-nology/bianque/actions/workflows/release.yml/badge.svg)](https://github.com/yi-nology/bianque/releases)
+
 [扁鹊（Bianque）](https://github.com/yi-nology/bianque-service) 是面向 Linux 服务器的
 **通用智能运维诊断平台**：专家 = 外置领域包，LLM 驱动「采集 → 判读 → 根因 → 方案 →
 审批 → 执行」，治理前置（审批闸门 / RBAC / 凭证四平面 / 审计哈希链）。
