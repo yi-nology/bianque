@@ -19,7 +19,9 @@ COPY src ./src
 RUN pnpm build
 
 # ── 运行阶段：静态站 ──
-FROM openresty/openresty:1.27.2.2-alpine
+# 基础镜像用 openresty 官方 alpine 浮标：此前的 1.27.2.2-alpine 在 Docker Hub
+# 不存在（v0.2.0 release 实锤 not found）；待 registry 可查时改钉 digest。
+FROM openresty/openresty:alpine
 LABEL org.opencontainers.image.title="bianque-frontend" \
       org.opencontainers.image.source="https://github.com/yi-nology/bianque-frontend"
 
