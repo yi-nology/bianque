@@ -13,7 +13,10 @@ FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@11 --activate
 COPY package.json pnpm-lock.yaml .npmrc ./
-RUN pnpm install --frozen-lockfile
+# pnpm 11 默认对未 allowlist 的依赖 build script 报 ERR_PNPM_IGNORED_BUILDS
+# （esbuild 12 实锤）；strict-dep-builds=false 只降级为警告，esbuild 的平台二进制
+# 由 optionalDependency 提供，构建可用（本地同参数 install+build 已验）。
+RUN pnpm install --frozen-lockfile --config.strict-dep-builds=false
 COPY tsconfig.json vite.config.ts index.html ./
 COPY src ./src
 RUN pnpm build
