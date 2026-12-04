@@ -1,0 +1,12 @@
+# 运行时数据与密钥（install.sh 生成）
+compose/.env
+compose/etc/
+compose/experts/
+compose/knowledge/
+compose/data/
+
+# 构建/临时产物
+dist/
+*.tgz
+*.log
+.DS_Store

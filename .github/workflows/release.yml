@@ -1,0 +1,139 @@
+name: release
+
+# 推 v* tag 时：
+#   1. 按 versions.env 钉定的 commit 检出两个源仓；
+#   2. 构建 amd64/arm64 双镜像推 GHCR；
+#   3. 用后端镜像跑一次 standalone 冒烟；
+#   4. 打包 Helm chart + 部署仓快照，挂到 GitHub Release。
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout deploy repo
+        uses: actions/checkout@v4
+
+      - name: Load versions.env
+        run: |
+          set -a
+          # shellcheck disable=SC1091
+          . ./versions.env
+          set +a
+          {
+            echo "BIANQUE_VERSION=${BIANQUE_VERSION}"
+            echo "BIANQUE_SERVICE_REF=${BIANQUE_SERVICE_REF}"
+            echo "BIANQUE_FRONTEND_REF=${BIANQUE_FRONTEND_REF}"
+            echo "BIANQUE_REGISTRY=${BIANQUE_REGISTRY}"
+            echo "BIANQUE_IMAGE_ORG=${BIANQUE_IMAGE_ORG}"
+          } >> "${GITHUB_ENV}"
+
+      - name: Checkout bianque-service @ pinned ref
+        uses: actions/checkout@v4
+        with:
+          repository: yi-nology/bianque-service
+          ref: ${{ env.BIANQUE_SERVICE_REF }}
+          path: src/service
+
+      - name: Checkout bianque-frontend @ pinned ref
+        uses: actions/checkout@v4
+        with:
+          repository: yi-nology/bianque-frontend
+          ref: ${{ env.BIANQUE_FRONTEND_REF }}
+          path: src/frontend
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push backend
+        uses: docker/build-push-action@v6
+        with:
+          context: src/service
+          file: src/service/deploy/compose/Dockerfile.multi
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: |
+            VERSION=${{ env.BIANQUE_VERSION }}
+          tags: |
+            ghcr.io/yi-nology/bianque-service:${{ env.BIANQUE_VERSION }}
+            ghcr.io/yi-nology/bianque-service:latest
+
+      - name: Build & push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: src/frontend
+          file: images/Dockerfile.frontend
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/yi-nology/bianque-frontend:${{ env.BIANQUE_VERSION }}
+            ghcr.io/yi-nology/bianque-frontend:latest
+
+      - name: Smoke backend image (standalone)
+        run: |
+          mkdir -p /tmp/bq/etc /tmp/bq/data
+          cat > /tmp/bq/etc/config-smoke.yaml <<'YAML'
+          mode: standalone
+          server:
+            host: 0.0.0.0
+            port: 8900
+          storage:
+            mode: sqlite
+            sqlite:
+              path: data/bianque.db
+          experts:
+            dir: data/experts
+          YAML
+          docker run -d --name bq-smoke -p 18900:8900 \
+            -v /tmp/bq/etc:/app/etc:ro \
+            -v /tmp/bq/data:/app/data \
+            "ghcr.io/yi-nology/bianque-service:${BIANQUE_VERSION}" -env smoke
+          for i in $(seq 1 45); do
+            if curl -fsS -m 3 http://127.0.0.1:18900/readyz >/dev/null 2>&1; then
+              echo "readyz OK"
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:18900/readyz
+          docker logs bq-smoke --tail 20
+          docker rm -f bq-smoke
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.4
+
+      - name: Package chart + repo snapshot
+        run: |
+          mkdir -p dist
+          helm package helm/bianque --destination dist
+          git archive --format=tar.gz \
+            --prefix="bianque-${BIANQUE_VERSION}/" \
+            -o "dist/bianque-deploy-${BIANQUE_VERSION}.tar.gz" HEAD
+          ls -lh dist
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --title "bianque ${BIANQUE_VERSION}" \
+            --generate-notes

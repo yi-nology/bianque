@@ -1,0 +1,136 @@
+# bianque 生产配置（docker compose 单副本 cluster 形态：PostgreSQL + Redis + NATS）
+#
+# 本文件是模板：install.sh 会把 <PLACEHOLDER_*> 换成 .env 里的真实值后写入
+# etc/config-prod.yaml。手工部署时也必须替换全部占位符，且不要提交真实密钥。
+#
+# 镜像内工作目录 /app：etc/ experts/ knowledge/ data/ 均为 compose 挂载。
+mode: cluster
+
+server:
+  host: 0.0.0.0
+  port: 8900
+
+storage:
+  mode: postgres
+  postgres:
+    dsn: "postgres://bianque:<PLACEHOLDER_PG_PASSWORD>@postgres:5432/bianque?sslmode=disable"
+  # 连接池预算：副本数 × max_open_conns ≤ PG max_connections 的 80%。
+  # 单副本 10 条足够；扩副本时按此分摊。
+  pool:
+    max_open_conns: 10
+    max_idle_conns: 5
+    conn_max_lifetime: 30m
+
+redis:
+  addr: "redis:6379"
+
+# 事件外发（可选旁路）：不部署 nats 容器时整段删除
+nats:
+  url: nats://nats:4222
+
+mcp:
+  tool_timeout: 2m
+  servers:
+    ask-ops: # 只读采集面
+      enabled: true
+      command: ["/app/bin/bianque-tools", "ask-ops"]
+      timeout: 2m
+      credentials: ['ssh:*']
+    security-assistant: # 只读安全采集
+      enabled: true
+      command: ["/app/bin/bianque-tools", "security-assistant"]
+      timeout: 2m
+    terminal-assistant: # 执行面（黑名单 + 确认令牌）
+      enabled: true
+      command: ["/app/bin/bianque-tools", "terminal-assistant"]
+      timeout: 2m
+    script-assistant:
+      enabled: true
+      command: ["/app/bin/bianque-tools", "script-assistant"]
+      timeout: 2m
+    datasources: # 声明式数据源；零实例时工具如实报未配置
+      enabled: true
+      command: ["/app/bin/bianque-tools", "datasources"]
+      timeout: 1m
+      credentials: ["datasources:*"]
+    sysprobe: # 确定性巡检分析器（只读）
+      enabled: true
+      command: ["/app/bin/bianque-tools", "sysprobe"]
+      timeout: 1m
+      env: [BQ_SYSPROBE_MOCK]
+    knowledge-base: # RAGFlow 检索；未配置 KB_API_KEY 时 health 如实报未配置
+      enabled: true
+      command: ["/app/bin/bianque-tools", "knowledge-base"]
+      timeout: 1m
+      env: [KB_API_KEY, KB_BASE_URL]
+
+knowledge:
+  dir: knowledge
+
+alert: # 告警 webhook（Bearer 鉴权）
+  webhook_token: "<PLACEHOLDER_ALERT_TOKEN>"
+  merge_window: 5m
+  merge_max: 10
+
+experts:
+  dir: ./experts
+
+llm:
+  # 任一 OpenAI 兼容端点
+  base_url: "<PLACEHOLDER_LLM_BASE_URL>"
+  api_key_env: OPENAI_API_KEY
+  model: "<PLACEHOLDER_LLM_MODEL>"
+  strong_model: "<PLACEHOLDER_LLM_STRONG_MODEL>"
+  # 可选：限流与计价（USD / 1M tokens），配了控制台才显示成本
+  # call_concurrency: 3
+  # rpm_limit: 10
+  # pricing:
+  #   <model>:
+  #     input_per_m: 0.30
+  #     output_per_m: 1.20
+
+approval:
+  timeout: 30m # 超时 deny by default
+  secret: "<PLACEHOLDER_APPROVAL_SECRET>" # 执行凭据 HMAC 密钥；固定后重启不失效
+  fast_track:
+    enabled: false
+    timeout: 5m
+    max_risk: 1
+
+auth:
+  jwt_secret: "<PLACEHOLDER_JWT_SECRET>" # cluster 形态必填；全副本共享
+  token_ttl: 12h
+  # 初始管理员由 BQ_ADMIN_PASSWORD 环境变量注入（见 docker-compose.yml）
+
+security:
+  # 前置反代地址 CIDR；只有列入才采信 X-Forwarded-For。
+  # compose 默认不列：审计日志记录到的是前端容器的网络地址。
+  trusted_proxies: []
+
+verdict_judge: # 结论合议层
+  enabled: true
+  flows: [fault_chain, pack_chain, patrol, healthcheck]
+  max_artifacts: 8
+
+notify: # 审批 IM 推送；url 空 = 不推送
+  url: ""
+  channel: wecom
+  base_url: ""
+
+cluster:
+  instance_id: bianque # 固定实例身份，避免容器重建换 hostname 导致租户身份漂移
+
+scheduler:
+  max_depth: 5
+  session_timeout: 4h
+
+identity_guard: # 工具身份守卫
+  enable: true
+  on_name_mismatch: fail_call
+  on_checksum_mismatch: abort_step
+
+otel: # 被动观测面；endpoint 空 = noop 零开销
+  enable: false
+  endpoint: ""
+  sample_ratio: 1.0
+  insecure: true

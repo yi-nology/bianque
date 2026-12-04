@@ -1,0 +1,36 @@
+# 前端运行镜像（部署仓自有定义）：node 构建 dist → openresty 静态站 + /api 反代。
+#
+# 构建上下文 = bianque-frontend 源仓根目录（部署仓 release workflow 与
+# compose/docker-compose.build.yml 都按这个上下文调用）：
+#   docker build -f images/Dockerfile.frontend <path-to>/bianque-frontend
+#
+# 自包含：不需要宿主先 pnpm build；dist 在构建阶段产出。
+# 镜像内站点配置（/etc/nginx/conf.d/default.conf）来自源仓 docker/nginx.conf，
+# compose 由 entrypoint 注入 __BQ_UPSTREAM__；K8s chart 用 ConfigMap 覆盖主配置。
+
+# ── 构建阶段：钉在构建机架构上跑（产物是静态文件，与目标架构无关）──
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
+WORKDIR /app
+RUN corepack enable && corepack prepare pnpm@11 --activate
+COPY package.json pnpm-lock.yaml .npmrc ./
+RUN pnpm install --frozen-lockfile
+COPY tsconfig.json vite.config.ts index.html ./
+COPY src ./src
+RUN pnpm build
+
+# ── 运行阶段：静态站 ──
+FROM openresty/openresty:1.27.2.2-alpine
+LABEL org.opencontainers.image.title="bianque-frontend" \
+      org.opencontainers.image.source="https://github.com/yi-nology/bianque-frontend"
+
+COPY --from=build /app/dist /usr/local/openresty/nginx/html
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY docker/docker-entrypoint.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh
+
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:8080/healthz-front || exit 1
+
+ENTRYPOINT ["/docker-entrypoint.sh"]
+CMD ["/usr/local/openresty/bin/openresty", "-g", "daemon off;"]

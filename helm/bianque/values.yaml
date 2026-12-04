@@ -1,0 +1,170 @@
+# bianque Helm chart 默认值
+#
+# 最小安装（SQLite standalone + 前端，零外部依赖）：
+#   helm install bianque ./helm/bianque -n bianque --create-namespace \
+#     --set bianque.openaiApiKey='sk-...'
+#
+# 生产（PostgreSQL + Redis）：用 --set-file bianque.config=... 提供完整配置，
+# 模板见 ../compose/config/config-prod.yaml.example。
+# 也可直接用 ../scripts/deploy-k8s.sh --config <file> 封装。
+
+image:
+  repository: ghcr.io/yi-nology/bianque-service
+  # 空 = 用 .Chart.AppVersion（与 versions.env 的 BIANQUE_VERSION 同源）
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+bianque:
+  # 环境名：决定 ConfigMap 里的文件名 config-<env>.yaml 与启动参数 -env <env>
+  env: helm
+  port: 8900
+
+  # 应用配置（完整 config-helm.yaml）。默认 = standalone：SQLite + 零外部依赖。
+  # 不配 LLM key 时平台以 mock 模式启动（诊断证据为占位内容）。
+  config: |
+    mode: standalone
+    server:
+      host: 0.0.0.0
+      port: 8900
+    storage:
+      mode: sqlite
+      sqlite:
+        path: data/bianque.db
+    mcp:
+      tool_timeout: 2m
+      servers:
+        ask-ops:
+          enabled: true
+          command: ["${BQ_TOOLS_BIN}", "ask-ops"]
+          timeout: 2m
+          credentials: ['ssh:*']
+        security-assistant:
+          enabled: true
+          command: ["${BQ_TOOLS_BIN}", "security-assistant"]
+          timeout: 2m
+        terminal-assistant:
+          enabled: true
+          command: ["${BQ_TOOLS_BIN}", "terminal-assistant"]
+          timeout: 2m
+        script-assistant:
+          enabled: true
+          command: ["${BQ_TOOLS_BIN}", "script-assistant"]
+          timeout: 2m
+        datasources:
+          enabled: true
+          command: ["${BQ_TOOLS_BIN}", "datasources"]
+          timeout: 1m
+          credentials: ["datasources:*"]
+        sysprobe:
+          enabled: true
+          command: ["${BQ_TOOLS_BIN}", "sysprobe"]
+          timeout: 1m
+          env: [BQ_SYSPROBE_MOCK]
+        knowledge-base:
+          enabled: true
+          command: ["${BQ_TOOLS_BIN}", "knowledge-base"]
+          timeout: 1m
+          env: [KB_API_KEY, KB_BASE_URL]
+    knowledge:
+      dir: knowledge
+    experts:
+      dir: ./experts
+    llm:
+      base_url: https://api.openai.com/v1
+      api_key_env: OPENAI_API_KEY
+      model: gpt-4o-mini
+      strong_model: gpt-4o
+    approval:
+      timeout: 30m
+    auth:
+      token_ttl: 12h
+    verdict_judge:
+      enabled: true
+      flows: [fault_chain, pack_chain, patrol, healthcheck]
+      max_artifacts: 8
+    scheduler:
+      max_depth: 5
+      session_timeout: 4h
+    identity_guard:
+      enable: true
+      on_name_mismatch: fail_call
+      on_checksum_mismatch: abort_step
+
+  # 敏感值（进 Secret；留空 = 不注入）
+  openaiApiKey: ""      # 等价于 OPENAI_API_KEY
+  credentialKey: ""     # BQ_CREDENTIAL_KEY（凭证主密钥；单副本可留空=首启自动生成）
+  jwtSecret: ""         # BQ_JWT_SECRET（覆盖 config 内 auth.jwt_secret）
+
+  # 其他敏感环境变量：变量名 → 值（进同一 Secret）
+  extraEnvSecretKeys: {}
+
+# /app/data：SQLite / 凭证密钥 / 附件（PVC）
+storage:
+  existingClaim: ""
+  size: 5Gi
+  storageClass: ""
+
+# /app/experts：领域包（缺省 emptyDir，首启由内嵌 seed 落盘）
+experts:
+  existingClaim: ""
+  configMap: ""
+
+# /app/knowledge：本地知识库（生产建议开 persistence；emptyDir 每次 Pod 重建会清空）
+knowledge:
+  existingClaim: ""
+  persistence:
+    enabled: false
+    size: 5Gi
+    storageClass: ""
+
+resources: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+service:
+  type: ClusterIP
+  port: 8900
+
+# 前端独立容器：openresty 静态站 + /api 反代
+frontend:
+  enabled: true
+  replicas: 1
+  image:
+    repository: ghcr.io/yi-nology/bianque-frontend
+    # 空 = 用 .Chart.AppVersion
+    tag: ""
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 8080
+    # 无 Ingress 时可设 NodePort 直开
+    nodePort: null
+  # 以下三项是「不用镜像内 dist」的旧交付形态（hostPath / ConfigMap），缺省不用：
+  # distHostPath 非空 = 从宿主目录挂静态文件（必须用 nodeSelector 钉到有该目录的节点）
+  distHostPath: ""
+  nodeSelector: {}
+  # 集群 DNS 服务名（k3s 可显式填 10.43.0.10）；仅旧 ConfigMap 形态使用
+  dnsResolver: ""
+  distConfigMap: ""
+  resources: {}
+
+ingress:
+  enabled: false
+  className: ""
+  host: bianque.example.com
+  # TLS secret 名（留空 = 不配 TLS）
+  tlsSecret: ""
+
+# 额外环境变量（进 ConfigMap/Deployment 环境；敏感值走 bianque.extraEnvSecretKeys）
+extraEnv: {}
+
+# 外部接入面（工作流 REST/SSE + 可嵌入挂件）：独立端口，缺省关；
+# enabled 时 token 必填。前端会把 /extapi/ 前缀剥离后反代。
+extapi:
+  enabled: false
+  port: 8990
+  token: ""
+  allowedOrigins: ""

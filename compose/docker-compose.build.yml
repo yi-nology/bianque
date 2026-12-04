@@ -1,0 +1,25 @@
+# 源码构建 override：与 docker-compose.yml 叠加使用。
+#
+# 目录约定（相对本文件=compose/）：
+#   ../../bianque-service    后端源仓（与部署仓同父目录）
+#   ../../bianque-frontend   前端源仓
+# 路径不同时用环境变量覆盖：
+#   BQ_SERVICE_CONTEXT / BQ_FRONTEND_CONTEXT
+#   BQ_FRONTEND_DOCKERFILE   （默认 ../bianque/images/Dockerfile.frontend，相对前端上下文）
+#
+# 用法（仓库根目录执行）：
+#   docker compose -f compose/docker-compose.yml -f compose/docker-compose.build.yml up -d --build
+services:
+  bianque:
+    build:
+      context: ${BQ_SERVICE_CONTEXT:-../../bianque-service}
+      dockerfile: deploy/compose/Dockerfile.multi
+      args:
+        VERSION: ${BIANQUE_TAG:-dev}
+    image: ${BIANQUE_IMAGE:-ghcr.io/yi-nology/bianque-service}:${BIANQUE_TAG:-dev}
+
+  frontend:
+    build:
+      context: ${BQ_FRONTEND_CONTEXT:-../../bianque-frontend}
+      dockerfile: ${BQ_FRONTEND_DOCKERFILE:-../bianque/images/Dockerfile.frontend}
+    image: ${BIANQUE_FRONTEND_IMAGE:-ghcr.io/yi-nology/bianque-frontend}:${BIANQUE_TAG:-dev}

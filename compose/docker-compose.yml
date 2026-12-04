@@ -1,0 +1,152 @@
+# bianque · docker compose 单机部署（镜像形态）
+#
+# 快速开始：
+#   ../scripts/install.sh          # 推荐：生成 .env/密钥/配置 → 拉起 → 等就绪
+# 手工：
+#   cp .env.example .env           # 至少填 POSTGRES_PASSWORD；不填 OPENAI_API_KEY = mock 模式
+#   cp config/config-prod.yaml.example etc/config-prod.yaml   # 并把占位符换成真实值
+#   docker compose up -d
+#
+# 源码构建形态（不拉 GHCR，从兄弟仓构建）：
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+#
+# 目录约定（相对本文件）：
+#   etc/config-prod.yaml   后端配置（挂载到 /app/etc，只读）
+#   experts/               领域包（挂载到 /app/experts，只读；首启内嵌 seed 落盘到 data/）
+#   knowledge/             本地知识库（飞轮可写）
+#   data/                  SQLite / 凭证密钥 / 工具运行时（持久化）
+name: bianque
+
+services:
+  bianque:
+    image: ${BIANQUE_IMAGE:-ghcr.io/yi-nology/bianque-service}:${BIANQUE_TAG:-0.2.0}
+    stop_grace_period: 75s
+    restart: unless-stopped
+    ports:
+      - "${BQ_PORT:-8900}:8900"
+      # 外部接入面（extapi）：config 未启用时不监听，端口留着不影响
+      - "${BQ_EXTAPI_PORT:-8990}:8990"
+    environment:
+      # PATH 前插 /app/data/bin：插件市场安装的 stdio 型包自带 runtime，按 PATH 查找
+      PATH: /app/data/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      # 不填 = mock 模式（界面能点、证据为占位）
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # 凭证平面主密钥；留空 = 首启自动生成落盘 data/credentials.key
+      BQ_CREDENTIAL_KEY: ${BQ_CREDENTIAL_KEY:-}
+      # 初始管理员口令；留空 = 启动日志一次性打印随机值
+      BQ_ADMIN_PASSWORD: ${BQ_ADMIN_PASSWORD:-}
+      # 外部接入面（缺省关；enabled 时 token 必填）
+      BQ_EXT_API_ENABLED: ${BQ_EXT_API_ENABLED:-false}
+      BQ_EXT_API_ADDR: ":8990"
+      BQ_EXT_API_TOKEN: ${BQ_EXT_API_TOKEN:-}
+      BQ_EXT_API_ALLOWED_ORIGINS: ${BQ_EXT_API_ALLOWED_ORIGINS:-}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - ./etc:/app/etc:ro
+      - ./experts:/app/experts:ro
+      - ./knowledge:/app/knowledge
+      - ./data:/app/data
+      # TZ 在静态二进制上不可靠：挂宿主 zoneinfo 走 Go 的第一优先加载路径
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # 探针用 /readyz 而不是 /health：/health 是深检（工具面/MCP 失败即 503），
+    # 拿它做自动探针会把「依赖故障」放大成「平台反复重启」。
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8900/readyz"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  # 控制台前端：openresty 静态站 + /api 反代（SSE 关缓冲）
+  frontend:
+    image: ${BIANQUE_FRONTEND_IMAGE:-ghcr.io/yi-nology/bianque-frontend}:${BIANQUE_TAG:-0.2.0}
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    environment:
+      # 上游 = compose 服务名；镜像 entrypoint 注入 nginx 配置占位符
+      BQ_UPSTREAM: bianque
+    depends_on:
+      bianque:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz-front"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bianque
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请先在 .env 设置 POSTGRES_PASSWORD（或跑 scripts/install.sh）}
+      POSTGRES_DB: bianque
+    volumes:
+      # postgres 18+ 约定：卷挂父目录，数据落 major-version 子目录（便于 pg_upgrade）
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bianque -d bianque"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: ${REDIS_IMAGE:-redis:7-alpine}
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # 事件外发（可选旁路）：config 的 nats.url 未配置时后端零开销，本容器可整段删除
+  nats:
+    image: ${NATS_IMAGE:-nats:2-alpine}
+    restart: unless-stopped
+    command: ["-js", "-sd", "/data"]
+    volumes:
+      - natsdata:/data
+
+  # Milvus 向量检索（可选预留面）：应用侧当前默认走本地 TF-IDF，缺省不拉起。
+  #   docker compose --profile milvus up -d
+  milvus:
+    image: ${MILVUS_IMAGE:-milvusdb/milvus:v2.4.15}
+    restart: unless-stopped
+    profiles: ["milvus"]
+    command: ["milvus", "run", "standalone"]
+    environment:
+      ETCD_USE_EMBED: "true"
+      ETCD_DATA_DIR: /var/lib/milvus/embedded-etcd
+      ETCD_CONFIG_PATH: /milvus/configs/embedEtcd.yaml
+      COMMON_STORAGETYPE: local
+      common.security.authorizationEnabled: "false"
+    volumes:
+      - ./milvus-embedEtcd.yaml:/milvus/configs/embedEtcd.yaml:ro
+      - milvusdata:/var/lib/milvus
+    ports:
+      # 只绑本机：应用侧经容器网络访问 milvus:19530
+      - "127.0.0.1:19530:19530"
+      - "127.0.0.1:9091:9091"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+volumes:
+  pgdata:
+  redisdata:
+  natsdata:
+  milvusdata:

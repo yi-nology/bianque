@@ -1,0 +1,26 @@
+bianque（{{ .Chart.Name }} {{ .Chart.Version }}）已部署。
+
+1. 取访问地址：
+{{- if .Values.ingress.enabled }}
+   http{{ if .Values.ingress.tlsSecret }}s{{ end }}://{{ .Values.ingress.host }}
+{{- else if .Values.frontend.enabled }}
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "bianque.fullname" . }}-web 8080:{{ .Values.frontend.service.port | default 8080 }}
+   → http://127.0.0.1:8080
+{{- else }}
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "bianque.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}
+   → http://127.0.0.1:{{ .Values.service.port }}/console
+{{- end }}
+
+2. 健康检查：
+   kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+   （首启 MCP 拉起约需 40s，readiness 就绪即健康）
+
+3. 初始管理员：
+   {{- if .Values.bianque.extraEnvSecretKeys.BQ_ADMIN_PASSWORD }}
+   已通过 Secret 注入（BQ_ADMIN_PASSWORD）。
+   {{- else }}
+   未显式设置口令时，启动日志会打印一次性随机管理员口令：
+   kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "bianque.fullname" . }} | grep -i admin
+   {{- end }}
+
+4. 配置变更：helm upgrade 重渲染 ConfigMap/Secret 后会滚动重启（checksum 注解）。

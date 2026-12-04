@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: shellcheck
+        run: shellcheck scripts/*.sh
+
+      - name: helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.16.4
+
+      - name: helm lint + template
+        run: |
+          helm lint helm/bianque
+          helm template bianque helm/bianque >/dev/null
+          helm template bianque helm/bianque --set bianque.openaiApiKey=sk-test >/dev/null
+          helm template bianque helm/bianque --set bianque.openaiApiKey=sk-test --set frontend.enabled=false >/dev/null
+          echo "helm OK"
+
+      - name: compose config
+        run: |
+          POSTGRES_PASSWORD=ci-test docker compose -f compose/docker-compose.yml config -q
+          POSTGRES_PASSWORD=ci-test docker compose \
+            -f compose/docker-compose.yml -f compose/docker-compose.build.yml config -q
+          echo "compose OK"
+
+      - name: bash syntax
+        run: |
+          for f in scripts/*.sh; do bash -n "$f"; done
+          echo "bash OK"
