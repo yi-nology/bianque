@@ -19,7 +19,7 @@ name: bianque
 
 services:
   bianque:
-    image: ${BIANQUE_IMAGE:-ghcr.io/yi-nology/bianque-service}:${BIANQUE_TAG:-0.2.0}
+    image: ${BIANQUE_IMAGE:-ghcr.io/yi-nology/bianque-service}:${BIANQUE_TAG:-0.2.1}
     stop_grace_period: 75s
     restart: unless-stopped
     ports:
@@ -66,7 +66,7 @@ services:
 
   # 控制台前端：openresty 静态站 + /api 反代（SSE 关缓冲）
   frontend:
-    image: ${BIANQUE_FRONTEND_IMAGE:-ghcr.io/yi-nology/bianque-frontend}:${BIANQUE_TAG:-0.2.0}
+    image: ${BIANQUE_FRONTEND_IMAGE:-ghcr.io/yi-nology/bianque-frontend}:${BIANQUE_TAG:-0.2.1}
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-8080}:8080"

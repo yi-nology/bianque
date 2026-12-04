@@ -6,7 +6,7 @@
 
 | 镜像 | 必需 | 默认 tag |
 |---|---|---|
-| `ghcr.io/yi-nology/bianque-service` | 是 | `0.2.0`（见 `versions.env`） |
+| `ghcr.io/yi-nology/bianque-service` | 是 | `0.2.1`（见 `versions.env`） |
 | `ghcr.io/yi-nology/bianque-frontend` | 是 | 同上 |
 | `postgres` | compose 内置 PG | `16-alpine` |
 | `redis` | 是 | `7-alpine` |
@@ -18,7 +18,7 @@
 在能联网的机器上：
 
 ```bash
-TAG=0.2.0
+TAG=0.2.1
 docker pull ghcr.io/yi-nology/bianque-service:${TAG}
 docker pull ghcr.io/yi-nology/bianque-frontend:${TAG}
 docker pull postgres:16-alpine
@@ -54,10 +54,10 @@ sudo k3s ctr -n k8s.io images import bianque-images.tar
 
 ```bash
 REG=registry.internal:5000/bianque
-docker tag ghcr.io/yi-nology/bianque-service:0.2.0 ${REG}/bianque-service:0.2.0
-docker tag ghcr.io/yi-nology/bianque-frontend:0.2.0 ${REG}/bianque-frontend:0.2.0
-docker push ${REG}/bianque-service:0.2.0
-docker push ${REG}/bianque-frontend:0.2.0
+docker tag ghcr.io/yi-nology/bianque-service:0.2.1 ${REG}/bianque-service:0.2.1
+docker tag ghcr.io/yi-nology/bianque-frontend:0.2.1 ${REG}/bianque-frontend:0.2.1
+docker push ${REG}/bianque-service:0.2.1
+docker push ${REG}/bianque-frontend:0.2.1
 ```
 
 Compose（`compose/.env`）：
@@ -65,7 +65,7 @@ Compose（`compose/.env`）：
 ```ini
 BIANQUE_IMAGE=registry.internal:5000/bianque/bianque-service
 BIANQUE_FRONTEND_IMAGE=registry.internal:5000/bianque/bianque-frontend
-BIANQUE_TAG=0.2.0
+BIANQUE_TAG=0.2.1
 POSTGRES_IMAGE=registry.internal:5000/library/postgres:16-alpine
 REDIS_IMAGE=registry.internal:5000/library/redis:7-alpine
 NATS_IMAGE=registry.internal:5000/library/nats:2-alpine
