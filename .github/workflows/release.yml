@@ -80,6 +80,8 @@ jobs:
           push: true
           build-args: |
             VERSION=${{ env.BIANQUE_VERSION }}
+          cache-from: type=gha,scope=bianque-backend
+          cache-to: type=gha,mode=max,scope=bianque-backend
           tags: |
             ghcr.io/yi-nology/bianque-service:${{ env.BIANQUE_VERSION }}
             ghcr.io/yi-nology/bianque-service:latest
@@ -91,6 +93,8 @@ jobs:
           file: images/Dockerfile.frontend
           platforms: linux/amd64,linux/arm64
           push: true
+          cache-from: type=gha,scope=bianque-frontend
+          cache-to: type=gha,mode=max,scope=bianque-frontend
           tags: |
             ghcr.io/yi-nology/bianque-frontend:${{ env.BIANQUE_VERSION }}
             ghcr.io/yi-nology/bianque-frontend:latest
