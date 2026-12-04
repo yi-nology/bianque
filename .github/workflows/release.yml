@@ -40,6 +40,14 @@ jobs:
             echo "BIANQUE_IMAGE_ORG=${BIANQUE_IMAGE_ORG}"
           } >> "${GITHUB_ENV}"
 
+      - name: Verify tag matches versions.env
+        run: |
+          if [ "v${BIANQUE_VERSION}" != "${GITHUB_REF_NAME}" ]; then
+            echo "✗ tag ${GITHUB_REF_NAME} 与 versions.env BIANQUE_VERSION=v${BIANQUE_VERSION} 不一致" >&2
+            echo "  发布前先把 versions.env 的 BIANQUE_VERSION 更新为 ${GITHUB_REF_NAME#v}" >&2
+            exit 1
+          fi
+
       - name: Checkout bianque-service @ pinned ref
         uses: actions/checkout@v4
         with:
