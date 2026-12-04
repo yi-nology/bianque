@@ -43,7 +43,8 @@ services:
       TZ: ${TZ:-Asia/Shanghai}
     volumes:
       - ./etc:/app/etc:ro
-      - ./experts:/app/experts:ro
+      # experts 可写：空目录时首启把内嵌 seed 落盘到这里（预灌包后可改回 :ro）
+      - ./experts:/app/experts
       - ./knowledge:/app/knowledge
       - ./data:/app/data
       # TZ 在静态二进制上不可靠：挂宿主 zoneinfo 走 Go 的第一优先加载路径

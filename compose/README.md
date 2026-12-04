@@ -67,7 +67,7 @@ docker compose up -d
 | 宿主 | 容器 | 说明 |
 |---|---|---|
 | `etc/` | `/app/etc`（只读） | 配置 `config-prod.yaml` |
-| `experts/` | `/app/experts`（只读） | 领域包；空目录时首启由内嵌 seed 落盘到 `data/` |
+| `experts/` | `/app/experts`（可写） | 领域包；空目录时首启把内嵌 seed 落盘到这里（预灌包后可改回只读） |
 | `knowledge/` | `/app/knowledge` | 知识库（飞轮可写） |
 | `data/` | `/app/data` | SQLite/凭证密钥/工具运行时 |
 
