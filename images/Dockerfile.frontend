@@ -11,6 +11,12 @@
 # ── 构建阶段：钉在构建机架构上跑（产物是静态文件，与目标架构无关）──
 FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /app
+# 发布版本 / 源码提交由部署仓 release workflow 注入（见 versions.env）；页面侧栏常显，
+# 用于线上自证「这个页面是哪个镜像/哪个提交」，本地 compose 构建缺省 dev。
+ARG VERSION=dev
+ARG BUILD=
+ENV VITE_APP_VERSION=${VERSION} \
+    VITE_APP_BUILD=${BUILD}
 RUN corepack enable && corepack prepare pnpm@11 --activate
 COPY package.json pnpm-lock.yaml .npmrc ./
 # pnpm 11 默认对未 allowlist 的依赖 build script 报 ERR_PNPM_IGNORED_BUILDS

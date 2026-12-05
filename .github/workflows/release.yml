@@ -93,6 +93,10 @@ jobs:
           file: images/Dockerfile.frontend
           platforms: linux/amd64,linux/arm64
           push: true
+          # 版本/提交注入静态产物（页面侧栏常显），与镜像 tag 同源
+          build-args: |
+            VERSION=${{ env.BIANQUE_VERSION }}
+            BUILD=${{ env.BIANQUE_FRONTEND_REF }}
           cache-from: type=gha,scope=bianque-frontend
           cache-to: type=gha,mode=max,scope=bianque-frontend
           tags: |

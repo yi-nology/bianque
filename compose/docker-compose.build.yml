@@ -22,4 +22,6 @@ services:
     build:
       context: ${BQ_FRONTEND_CONTEXT:-../../bianque-frontend}
       dockerfile: ${BQ_FRONTEND_DOCKERFILE:-../bianque/images/Dockerfile.frontend}
+      args:
+        VERSION: ${BIANQUE_TAG:-dev}
     image: ${BIANQUE_FRONTEND_IMAGE:-ghcr.io/yi-nology/bianque-frontend}:${BIANQUE_TAG:-dev}
