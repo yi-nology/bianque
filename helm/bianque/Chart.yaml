@@ -2,8 +2,8 @@ apiVersion: v2
 name: bianque
 description: 扁鹊（Bianque）· 智能运维多智能体平台——单副本 Kubernetes 部署（前后端双 Deployment + PVC + 可选 Ingress）
 type: application
-version: 0.5.0
-appVersion: "0.5.0"
+version: 0.6.0
+appVersion: "0.6.0"
 home: https://github.com/yi-nology/bianque
 sources:
   - https://github.com/yi-nology/bianque
