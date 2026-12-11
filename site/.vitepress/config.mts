@@ -12,7 +12,36 @@ export default defineConfig({
   // docs/ 六篇正文含指向仓库文件的相对链接（../compose/... 等），站点内不可解析；
   // 按 spec「正文不动」豁免含 ../ 的链接，站内链接仍正常检查。
   ignoreDeadLinks: [/\.\.\//],
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/bianque/logo.svg' }]],
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/bianque/logo.svg' }],
+    // OpenGraph / X 分享卡（静态站点级；图片走绝对 URL）
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:site_name', content: '扁鹊 · 智能' }],
+    ['meta', { property: 'og:title', content: '扁鹊 · 智能——把运维专家的经验，变成 Agent 可执行的诊断' }],
+    [
+      'meta',
+      {
+        property: 'og:description',
+        content:
+          '多智能体运维诊断平台：意图路由自动分诊，多智能体采集证据、合议结论，处置建议经审批闸门把关，诊断经验沉淀进知识飞轮。可自主部署。',
+      },
+    ],
+    ['meta', { property: 'og:url', content: 'https://yi-nology.github.io/bianque/' }],
+    ['meta', { property: 'og:image', content: 'https://yi-nology.github.io/bianque/43-overview-final.png' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    ['meta', { name: 'twitter:title', content: '扁鹊 · 智能——把运维专家的经验，变成 Agent 可执行的诊断' }],
+    [
+      'meta',
+      {
+        name: 'twitter:description',
+        content: '多智能体运维诊断平台：意图路由自动分诊，多智能体会诊，审批闸门把关，可自主部署。',
+      },
+    ],
+    ['meta', { name: 'twitter:image', content: 'https://yi-nology.github.io/bianque/43-overview-final.png' }],
+  ],
+  // sitemap：VitePress 不自动拼 base；hostname 以 /bianque/（含尾斜杠）结尾——
+  // 库内是 new URL(rel, hostname) 解析，无尾斜杠会把 /bianque 当最后一段顶掉。
+  sitemap: { hostname: 'https://yi-nology.github.io/bianque/' },
   themeConfig: {
     nav: [
       { text: '首页', link: '/' },
