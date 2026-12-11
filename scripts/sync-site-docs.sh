@@ -47,4 +47,4 @@ title: "部署文档"
 通用：[配置与密钥](CONFIGURATION.md) · [离线 / 内网部署](OFFLINE.md) · [升级与回滚](UPGRADE_ROLLBACK.md)
 EOF
 
-echo "synced $(ls "$DST"/*.md | wc -l | tr -d ' ') pages → site/docs/deploy/"
+echo "synced $(find "$DST" -maxdepth 1 -name '*.md' | wc -l | tr -d ' ') pages → site/docs/deploy/"

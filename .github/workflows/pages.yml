@@ -32,7 +32,7 @@ jobs:
       - name: Install
         working-directory: site
         run: npm ci
-      - name: Sync docs (single source: docs/ → site/docs/deploy/)
+      - name: "Sync docs (single source: docs/ → site/docs/deploy/)"
         run: bash scripts/sync-site-docs.sh
       - name: Build
         working-directory: site
