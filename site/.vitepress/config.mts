@@ -42,7 +42,7 @@ export default defineConfig({
     returnToTopLabel: '回到顶部',
     lastUpdatedText: '最后更新',
     footer: {
-      message: 'MIT License · 望闻问切，治理前置',
+      message: 'Apache-2.0 License · 望闻问切，治理前置',
       copyright: '© 2026 yi-nology',
     },
   },
