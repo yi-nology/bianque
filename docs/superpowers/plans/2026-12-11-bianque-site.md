@@ -1,6 +1,6 @@
 # bianque 项目官网 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 在部署仓落地 GitHub Pages 官网：VitePress 落地页 + 部署文档六篇站内呈现，push main 即发布。
 
@@ -37,7 +37,7 @@
 - Consumes: 根 `docs/*.md` 六篇（既有，不动）
 - Produces: `npm run build`（= `vitepress build`，cwd `site/`）；`bash scripts/sync-site-docs.sh` 幂等同步 → `site/docs/deploy/*.md`（含自动生成的 `index.md` 文档首页）
 
-- [ ] **Step 1: 写同步脚本**
+- [x] **Step 1: 写同步脚本**
 
 创建 `scripts/sync-site-docs.sh`：
 
@@ -93,12 +93,12 @@ EOF
 echo "synced $(ls "$DST"/*.md | wc -l | tr -d ' ') pages → site/docs/deploy/"
 ```
 
-- [ ] **Step 2: 赋权并跑两次验证幂等**
+- [x] **Step 2: 赋权并跑两次验证幂等**
 
 Run: `chmod +x scripts/sync-site-docs.sh && bash scripts/sync-site-docs.sh && cp -r site/docs/deploy /tmp/deploy-check && bash scripts/sync-site-docs.sh && diff -r /tmp/deploy-check site/docs/deploy && echo IDEMPOTENT`
 Expected: 两次输出 `synced 7 pages → site/docs/deploy/`（六篇+index），`IDEMPOTENT`
 
-- [ ] **Step 3: 创建最小站点骨架**
+- [x] **Step 3: 创建最小站点骨架**
 
 `site/package.json`：
 
@@ -156,7 +156,7 @@ export default defineConfig({
 })
 ```
 
-- [ ] **Step 4: .gitignore 追加**
+- [x] **Step 4: .gitignore 追加**
 
 在根 `.gitignore` 追加：
 
@@ -172,7 +172,7 @@ site/.vitepress/.temp/
 （`site/docs/deploy/` 是生成物——单源 = 根 `docs/`；outDir/cache/temp 在 root 即
 `site/.vitepress/` 下，见 Step 3 执行期修正注。）
 
-- [ ] **Step 5: 安装依赖并首次构建**
+- [x] **Step 5: 安装依赖并首次构建**
 
 Run: `cd site && npm install && npm run build`
 Expected: 构建成功，产出 `site/.vitepress/dist/index.html` 与
@@ -181,7 +181,7 @@ Expected: 构建成功，产出 `site/.vitepress/dist/index.html` 与
 `ignoreDeadLinks` 未生效，检查 root/srcDir 是否按修正注配置）
 （若 public 目录/输出路径与预期不符，以实际产物为准记录，后续任务按实际路径走）
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/sync-site-docs.sh site/package.json site/package-lock.json site/docs/index.md site/.vitepress/config.mts .gitignore docs/superpowers/
@@ -202,14 +202,14 @@ git commit -m "feat(site): VitePress 骨架 + 部署文档同步脚本"
 - Consumes: Task 1 的 `npm run build`
 - Produces: 落地页完整内容；品牌 CSS 变量 `--vp-c-brand-*`（后续任务复用）
 
-- [ ] **Step 1: 复制截图素材**
+- [x] **Step 1: 复制截图素材**
 
 ```bash
 mkdir -p site/docs/public
 cp ~/my_project/bianque/43-overview-final.png ~/my_project/bianque/43-approvals-cards.png site/docs/public/
 ```
 
-- [ ] **Step 2: 创建 favicon**
+- [x] **Step 2: 创建 favicon**
 
 `site/docs/public/logo.svg`：
 
@@ -221,7 +221,7 @@ cp ~/my_project/bianque/43-overview-final.png ~/my_project/bianque/43-approvals-
 </svg>
 ```
 
-- [ ] **Step 3: 写完整落地页**
+- [x] **Step 3: 写完整落地页**
 
 `site/docs/index.md` 整页替换为：
 
@@ -292,7 +292,7 @@ cd bianque
 | [bianque-hub](https://github.com/yi-nology/bianque-hub) | 领域包内容资产（技能 / 专家 / 诊断链） |
 ```
 
-- [ ] **Step 4: 主题扩展与品牌色**
+- [x] **Step 4: 主题扩展与品牌色**
 
 `site/.vitepress/theme/index.ts`：
 
@@ -327,7 +327,7 @@ export default DefaultTheme
 }
 ```
 
-- [ ] **Step 5: config 注册 favicon**
+- [x] **Step 5: config 注册 favicon**
 
 `site/.vitepress/config.mts` 的 `defineConfig` 内追加：
 
@@ -335,13 +335,13 @@ export default DefaultTheme
   head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/bianque/logo.svg' }]],
 ```
 
-- [ ] **Step 6: 构建 + preview 走查**
+- [x] **Step 6: 构建 + preview 走查**
 
 Run: `cd site && npm run build && npm run preview -- --port 4173`
 浏览器走查（`http://127.0.0.1:4173/bianque/`）：hero 两按钮、六卡、代码块、两张截图显示、家族表格、favicon、暗色切换、移动端宽度。截图存证。
 Expected: 全部可见无 404（图片若 404，说明 public 目录位置不符——把 `site/docs/public/` 移到 `site/docs/.vitepress/public/` 或在 config 设 `srcDir`/`publicDir` 后重建，以实际可用为准）
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add site/
@@ -361,7 +361,7 @@ git commit -m "feat(site): 落地页——hero/特性六卡/快速开始/截图/
 - Consumes: Task 1 同步脚本（`site/docs/deploy/*.md`）；Task 2 构建链
 - Produces: 完整 `themeConfig`（nav/sidebar/search/footer）——后续 CI 任务直接构建同一配置
 
-- [ ] **Step 1: 扩展 config.mts**
+- [x] **Step 1: 扩展 config.mts**
 
 整文件替换为：
 
@@ -414,12 +414,12 @@ export default defineConfig({
 
 （sidebar 六项标题 = Global Constraints 里各文件 H1，与同步脚本注入的 `title` 一致。）
 
-- [ ] **Step 2: 同步 + 构建**
+- [x] **Step 2: 同步 + 构建**
 
 Run: `bash scripts/sync-site-docs.sh && cd site && npm run build`
 Expected: `synced 7 pages`，构建零报错，`site/.vitepress/dist/deploy/` 下有六篇 + index
 
-- [ ] **Step 3: preview 六页走查**
+- [x] **Step 3: preview 六页走查**
 
 Run: `cd site && npm run preview -- --port 4173`
 逐项核对 `http://127.0.0.1:4173/bianque/deploy/`：
@@ -429,12 +429,12 @@ Run: `cd site && npm run preview -- --port 4173`
 - 落地页 hero「快速开始」CTA 跳到 `/deploy/QUICKSTART`
 Expected: 全过
 
-- [ ] **Step 4: 同源验证**
+- [x] **Step 4: 同源验证**
 
 改根 `docs/QUICKSTART.md` 首段加一句「（同源测试）」→ 重建 → 页内可见该句 → `git checkout docs/QUICKSTART.md` 还原 → 再重建还原现场。
 Expected: 站点跟随源文件变化
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add site/.vitepress/
@@ -453,7 +453,7 @@ git commit -m "feat(site): 文档站接线——nav/sidebar/本地搜索/中文�
 - Consumes: Task 1–3 全部产物（build 命令 `cd site && npm ci && …`）
 - Produces: `https://yi-nology.github.io/bianque/` 线上站点
 
-- [ ] **Step 1: 写 workflow**
+- [x] **Step 1: 写 workflow**
 
 `.github/workflows/pages.yml`：
 
@@ -513,12 +513,12 @@ jobs:
         uses: actions/deploy-pages@v4
 ```
 
-- [ ] **Step 2: 本地全量复刻 CI 步骤**
+- [x] **Step 2: 本地全量复刻 CI 步骤**
 
 Run: `bash scripts/sync-site-docs.sh && cd site && rm -rf node_modules && npm ci && npm run build`
 Expected: 冻结安装 + 构建全绿（与 CI 同命令）
 
-- [ ] **Step 3: 推送 main**
+- [x] **Step 3: 推送 main**
 
 先试常规推送：
 
@@ -551,7 +551,7 @@ gh api -X PATCH "/repos/$REPO/git/refs/heads/$BRANCH" -f sha="$COMMIT" --jq .obj
 推送后核对 `gh api repos/yi-nology/bianque/commits/main --jq .sha` = 本地 HEAD。
 （若被拒 fast-forward，先 `git fetch` 用 api 读回远端提交对象对齐——以远端不丢提交为先。）
 
-- [ ] **Step 4: 启用 Pages 并盯 CI**
+- [x] **Step 4: 启用 Pages 并盯 CI**
 
 ```bash
 gh api -X POST repos/yi-nology/bianque/pages -f build_type=workflow 2>&1 || gh api repos/yi-nology/bianque/pages --jq .build_type
@@ -561,13 +561,13 @@ gh run watch --repo yi-nology/bianque --exit-status 2>&1 | tail -5
 Expected: Pages source = GitHub Actions；`Deploy GitHub Pages` workflow 绿
 （若 API 启用失败，提示用户在 Settings → Pages → Source 选 GitHub Actions，一次性操作）
 
-- [ ] **Step 5: 线上走查**
+- [x] **Step 5: 线上走查**
 
 `https://yi-nology.github.io/bianque/`：落地页、六篇文档、搜索、暗色、favicon、图片
 （新发布需等 1–2 分钟 CDN）。截图存证。
 Expected: 与本地 preview 一致，无 404
 
-- [ ] **Step 6: 收尾**
+- [x] **Step 6: 收尾**
 
 更新本计划勾选状态；向用户汇报：URL、commit 列表、Pages 设置是否需要人工点选。
 
