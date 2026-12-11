@@ -1,8 +1,9 @@
 import { defineConfig } from 'vitepress'
 
 export default defineConfig({
-  title: '扁鹊 Bianque',
-  description: '面向 Linux 服务器的通用智能运维诊断平台——采集 → 判读 → 根因 → 方案 → 审批 → 执行',
+  title: '扁鹊 · 智能',
+  description:
+    '把运维专家的经验，变成 Agent 可执行的诊断。开源多智能体运维诊断平台：意图路由自动分诊，多智能体会诊，审批闸门把关，可自主部署。',
   base: '/bianque/',
   lang: 'zh-CN',
   srcDir: 'docs',

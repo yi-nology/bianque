@@ -2,9 +2,9 @@
 layout: home
 
 hero:
-  name: 扁鹊 Bianque
-  text: 通用智能运维诊断平台
-  tagline: 望闻问切——采集 → 判读 → 根因 → 方案 → 审批 → 执行；治理前置，权限即拓扑。
+  name: 扁鹊 · 智能
+  text: '把运维专家的经验，变成 <em>Agent 可执行的诊断</em>。'
+  tagline: 描述问题，意图路由自动分诊；多智能体采集证据、合议结论，处置建议经审批闸门把关，诊断经验沉淀进知识飞轮。开源，可自主部署。
   image:
     src: /logo.svg
     alt: 扁鹊
@@ -62,3 +62,5 @@ cd bianque
 | [bianque-service](https://github.com/yi-nology/bianque-service) | Go 后端（编排引擎 / 治理面 / 工具面） |
 | [bianque-frontend](https://github.com/yi-nology/bianque-frontend) | Web 控制台（React + Vite + antd） |
 | [bianque-hub](https://github.com/yi-nology/bianque-hub) | 领域包内容资产（技能 / 专家 / 诊断链） |
+
+<p class="closing-slogan">把运维专家的排查经验，沉淀为可复用的诊断能力。</p>
