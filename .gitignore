@@ -10,3 +10,10 @@ dist/
 *.tgz
 *.log
 .DS_Store
+
+# bianque site (VitePress)
+site/node_modules/
+site/docs/deploy/
+site/.vitepress/dist/
+site/.vitepress/cache/
+site/.vitepress/.temp/
