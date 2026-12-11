@@ -17,14 +17,15 @@ for f in "$DST"/*.md; do
   fi
 done
 
-# 2) 逐篇同步 + 注入 frontmatter
+# 2) 逐篇同步 + 注入 frontmatter；指向仓库文件的相对链接（../X）改写为 GitHub URL
+#    （只改链接目标，可见文字与源文档不动——站内点 ../X 会 404）
 for f in "$SRC"/*.md; do
   base="$(basename "$f")"
   title="$(grep -m1 '^# ' "$f" | sed 's/^# //' || true)"
   [ -n "$title" ] || title="${base%.md}"
   {
     printf -- '---\ntitle: "%s"\n---\n\n' "$title"
-    cat "$f"
+    perl -pe 's{\]\(\.\./([^)]+)\)}{ $p=$1; $kind = ($p =~ /\.[^\/]+$/) ? "blob" : "tree"; "](https://github.com/yi-nology/bianque/$kind/main/$p)" }ge' "$f"
   } > "$DST/$base"
 done
 
