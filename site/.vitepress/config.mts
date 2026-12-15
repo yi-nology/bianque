@@ -1,9 +1,9 @@
 import { defineConfig } from 'vitepress'
 
 export default defineConfig({
-  title: '扁鹊 · 智能',
+  title: '扁鹊 智能',
   description:
-    '把运维专家的经验，变成 Agent 可执行的诊断。开源多智能体运维诊断平台：意图路由自动分诊，多智能体会诊，审批闸门把关，可自主部署。',
+    '把专业经验，变成 Agent 可执行的工作流。开源多智能体协作平台：意图路由自动分派专业角色，多智能体协作、证据与产物留痕，关键动作经审批闸门把关，可自主部署。',
   base: '/bianque/',
   lang: 'zh-CN',
   srcDir: 'docs',
@@ -16,25 +16,25 @@ export default defineConfig({
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/bianque/logo.svg' }],
     // OpenGraph / X 分享卡（静态站点级；图片走绝对 URL）
     ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:site_name', content: '扁鹊 · 智能' }],
-    ['meta', { property: 'og:title', content: '扁鹊 · 智能——把运维专家的经验，变成 Agent 可执行的诊断' }],
+    ['meta', { property: 'og:site_name', content: '扁鹊 智能' }],
+    ['meta', { property: 'og:title', content: '扁鹊 智能——把专业经验，变成 Agent 可执行的工作流' }],
     [
       'meta',
       {
         property: 'og:description',
         content:
-          '多智能体运维诊断平台：意图路由自动分诊，多智能体采集证据、合议结论，处置建议经审批闸门把关，诊断经验沉淀进知识飞轮。可自主部署。',
+          '开源多智能体协作平台：意图路由自动分派专业角色，多智能体协作、证据与产物留痕，关键动作经审批闸门把关，经验沉淀进知识飞轮。可自主部署。',
       },
     ],
     ['meta', { property: 'og:url', content: 'https://yi-nology.github.io/bianque/' }],
     ['meta', { property: 'og:image', content: 'https://yi-nology.github.io/bianque/43-overview-final.png' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
-    ['meta', { name: 'twitter:title', content: '扁鹊 · 智能——把运维专家的经验，变成 Agent 可执行的诊断' }],
+    ['meta', { name: 'twitter:title', content: '扁鹊 智能——把专业经验，变成 Agent 可执行的工作流' }],
     [
       'meta',
       {
         name: 'twitter:description',
-        content: '多智能体运维诊断平台：意图路由自动分诊，多智能体会诊，审批闸门把关，可自主部署。',
+        content: '开源多智能体协作平台：意图路由自动分派专业角色，多智能体协作、审批闸门把关，可自主部署。',
       },
     ],
     ['meta', { name: 'twitter:image', content: 'https://yi-nology.github.io/bianque/43-overview-final.png' }],

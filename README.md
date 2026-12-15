@@ -3,9 +3,10 @@
 [![ci](https://github.com/yi-nology/bianque/actions/workflows/ci.yml/badge.svg)](https://github.com/yi-nology/bianque/actions/workflows/ci.yml)
 [![release](https://github.com/yi-nology/bianque/actions/workflows/release.yml/badge.svg)](https://github.com/yi-nology/bianque/releases)
 
-[扁鹊（Bianque）](https://github.com/yi-nology/bianque-service) 是面向 Linux 服务器的
-**通用智能运维诊断平台**：专家 = 外置领域包，LLM 驱动「采集 → 判读 → 根因 → 方案 →
-审批 → 执行」，治理前置（审批闸门 / RBAC / 凭证四平面 / 审计哈希链）。
+[扁鹊 智能（Bianque）](https://github.com/yi-nology/bianque-service) 是将专业经验变成
+Agent 可执行工作流的**多智能体协作平台**：内置运维（Linux 服务器 / Kubernetes）等场景，
+也支持研发交付、产品数据等通用专业角色；专家 = 外置领域包，LLM 驱动「理解 → 分派角色 →
+采集证据 → 审批 → 执行」，治理前置（审批闸门 / RBAC / 凭证四平面 / 审计哈希链）。
 
 本仓是 **bianque 家族的部署唯一入口**，只放部署物，不放业务代码：
 
@@ -14,7 +15,7 @@
 | **bianque**（本仓） | docker compose / Kubernetes 部署、镜像发布、部署文档 |
 | [bianque-service](https://github.com/yi-nology/bianque-service) | Go 后端（编排引擎 / 治理面 / 工具面） |
 | [bianque-frontend](https://github.com/yi-nology/bianque-frontend) | Web 控制台（React + Vite + antd） |
-| [bianque-hub](https://github.com/yi-nology/bianque-hub) | 领域包内容资产（技能 / 专家 / 诊断链） |
+| [bianque-hub](https://github.com/yi-nology/bianque-hub) | 领域包内容资产（技能 / 专家 / 工作流） |
 
 ## 两种部署形态
 
